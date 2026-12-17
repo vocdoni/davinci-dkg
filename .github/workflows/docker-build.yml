@@ -1,7 +1,7 @@
 name: Docker
 
 # Reusable workflow that builds the davinci-dkg multi-stage Docker image
-# and optionally publishes it to Docker Hub + GHCR. Callers pass an
+# and optionally publishes it to GHCR. Callers pass an
 # `image-tag` (typically the git ref name); a stable release tag (vX.Y.Z)
 # additionally moves `latest`, which Watchtower-based deployments follow.
 # Prereleases (v1.2.3-rc1) publish their own tag only.
@@ -30,13 +30,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Log in to Docker Hub
-        if: ${{ inputs.push }}
-        uses: docker/login-action@v3
-        with:
-          username: ${{ secrets.DOCKER_USERNAME }}
-          password: ${{ secrets.DOCKER_PASSWORD }}
-
       - name: Log in to GHCR
         if: ${{ inputs.push }}
         uses: docker/login-action@v3
@@ -56,14 +49,12 @@ jobs:
           # Docker tags, so flatten them.
           primary=$(echo '${{ inputs.image-tag }}' | tr '/' '-')
 
-          tags="vocdoni/davinci-dkg:${primary}"
-          tags="${tags}"$'\n'"ghcr.io/vocdoni/davinci-dkg:${primary}"
+          tags="ghcr.io/vocdoni/davinci-dkg:${primary}"
 
           # A stable release tag (v0.1.0) also moves `latest`, so Watchtower
           # users tracking `:latest` land on the newest stable release and
           # never on a release candidate (v1.2.3-rc1 keeps its own tag only).
           if [[ "${primary}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            tags="${tags}"$'\n'"vocdoni/davinci-dkg:latest"
             tags="${tags}"$'\n'"ghcr.io/vocdoni/davinci-dkg:latest"
           fi
 
